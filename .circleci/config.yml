@@ -14,11 +14,12 @@ jobs:
       # Checkout the code as the first step( automatic checkout ).
       - checkout
 
+      - setup_remote_docker: # This step configures a remote Docker environment, enabling Docker commands within the job.
+          version: 20.10.7
+
       - run:
           name: "install docker "
-          command: |
-              sudo apt install docker.io 
-              docker run hello-world
+          command: docker run hello-world
 
       
 
