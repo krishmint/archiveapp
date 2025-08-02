@@ -31,7 +31,7 @@ jobs:
              # Create/overwrite daemon.json with the insecure registry configuration
              echo '{ "insecure-registries": ["20.77.26.79:5000"] }' | sudo tee /etc/docker/daemon.json
              # Restart the Docker daemon to apply the changes
-             sudo kill -SIGHUP "$(cat /var/run/docker.pid)"
+             
 
       - run:
           name: "DOCKER LOGIN AND PUSH"
