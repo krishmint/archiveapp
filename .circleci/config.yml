@@ -16,7 +16,15 @@ jobs:
 
       - run:
           name: "install docker "
+<<<<<<< Updated upstream
           command: sudo docker run hello-world
+=======
+          command: |
+            sudo groupadd docker
+            sudo usermod -aG docker $USER
+            newgrp docker
+            docker run hello-world
+>>>>>>> Stashed changes
       
 
 
