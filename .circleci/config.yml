@@ -16,9 +16,7 @@ jobs:
 
       - run:
           name: "install docker "
-          command: |
-             sudo usermod -aG docker $USER
-             docker run hello-world
+          command: sudo docker run hello-world
       
 
 
