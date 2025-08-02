@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: archiveapp-deployment
+  labels:
+    app: archive
+spec:
+  replicas: 2  
+  selector:
+    matchLabels:
+      app: archive
+  template:
+    metadata:
+      labels:
+        app: archive
+    spec:
+      containers:
+      - name: archive
+        image: krishmint/archive:v6
+        ports:
+        - containerPort: 8080
+        env:
+        - name: ASPNETCORE_ENVIRONMENT
+          value: "Development" 
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: archive-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: archive
+  ports:
+  - port: 80         # The port that will be exposed externally
+    targetPort: 8080  # The port on which your application is running inside the pod
