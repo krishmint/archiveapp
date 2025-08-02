@@ -22,10 +22,21 @@ jobs:
           command: |
              cd dataarchaive
              docker build -t "20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM" .
+      
+      - run:
+          name: "Configure Docker daemon for insecure registry"
+          command: |
+             # Create the /etc/docker directory if it doesn't exist
+             sudo mkdir -p /etc/docker
+             # Create/overwrite daemon.json with the insecure registry configuration
+             echo '{ "insecure-registries": ["20.77.26.79:5000"] }' | sudo tee /etc/docker/daemon.json
+             # Restart the Docker daemon to apply the changes
+             sudo systemctl restart docker
 
       - run:
           name: "DOCKER LOGIN AND PUSH"
           command: |
+             cat /etc/docker/daemon.json
              echo "$DOCKER_PASSWORD" | docker login 20.77.26.79:5000 -u "$DOCKER_USERNAME" --password-stdin
              docker push "20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM"
       
