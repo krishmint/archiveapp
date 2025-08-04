@@ -43,6 +43,7 @@ jobs:
           name: "Update Kubernetes Manifest with New Image Tag"
           command: |
             git checkout -b aws
+            git config pull.rebase true  
             git pull origin aws 
             rm -rf .circleci
             cd  dataarchaive/k8s/           
