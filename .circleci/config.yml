@@ -34,7 +34,7 @@ jobs:
       - run:
           name: "DOCKER LOGIN AND PUSH"
           command: |
-             echo "$DOCKER_PASSWORD" | docker login --insecure-registry 20.77.26.79:5000 -u "$DOCKER_USERNAME" --password-stdin
+             echo "$DOCKER_PASSWORD" | docker login 20.77.26.79:5000 -u "$DOCKER_USERNAME" --password-stdin
              docker push "20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM"
       
 # Orchestrate jobs using workflows
