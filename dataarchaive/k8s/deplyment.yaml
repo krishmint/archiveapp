@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
       - name: archive
-        image: krishmint/archive:v6
+        image: 20.77.26.79:5000/docker-hosted/archiveapp:latest
         ports:
         - containerPort: 8080
         env:
