@@ -6,16 +6,24 @@ jobs:
 
   Build:
     #Specify the execution environment
-    docker:
-      - image: cimg/base:current
+    #docker:
+     # - image: cimg/base:current
+    
+    machine:
+      image: ubuntu-2404
 
     # Add steps to the job
     steps:
       # Checkout the code as the first step( automatic checkout ).
       - checkout
 
-      - setup_remote_docker: # This step configures a remote Docker environment, enabling Docker commands within the job.
-          docker_layer_caching: true
+      #- setup_remote_docker: # (only for docker bguild env not machine )This step configures a remote Docker environment, enabling Docker commands within the job.
+        #  docker_layer_caching: true
+      - run:
+          name: "Configure Insecure Registry"
+          command: |
+             echo '{ "insecure-registries": ["20.77.26.79:5000"] }' | sudo tee /etc/docker/daemon.json
+             sudo systemctl restart docker
 
       - run:
           name: "DOCKER BUILD "
@@ -27,7 +35,7 @@ jobs:
           name: "DOCKER LOGIN AND PUSH"
           command: |
              echo "$DOCKER_PASSWORD" | docker login --insecure-registry 20.77.26.79:5000 -u "$DOCKER_USERNAME" --password-stdin
-             sudo docker push "20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM"
+             docker push "20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM"
       
 # Orchestrate jobs using workflows
 workflows:
