@@ -1,50 +1,37 @@
-
 version: 2.1
-
 jobs:
-
   Build:
     machine:
       image: ubuntu-2204:2024.11.1
-
     steps:
-
       - checkout
-
       - run:
           name: "Configure Insecure Registry"
           command: |
              echo '{ "insecure-registries": ["20.77.26.79:5000"] }' | sudo tee /etc/docker/daemon.json
              sudo systemctl restart docker
-
       - run:
           name: "DOCKER BUILD "
           command: |
              cd dataarchaive
-             docker build -t "20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM" .
-    
+             docker build -t "20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM" . 
       - run:
           name: "DOCKER LOGIN AND PUSH"
           command: |
              echo "$DOCKER_PASSWORD" | docker login 20.77.26.79:5000 -u "$DOCKER_USERNAME" --password-stdin
-             docker push "20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM"
-        
+             docker push "20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM"       
       - run:
           name: "Update Kubernetes Manifest with New Image Tag"
           command: |
-            git checkout -b aws
+            git fetch origin
+            git branch
+            git checkout aws 
             rm -rf .circleci
             cd  dataarchaive/k8s/           
-            # It matches the entire image line and replaces the tag after the colon
-            sed -i "s|image: 20.77.26.79:5000/docker-hosted/archiveapp:.*|image: 20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM|g" deplyment.yaml
-            # Optional: Verify the change
-            echo "Updated deployment.yaml content:"
-            cat deplyment.yaml
-             
+            sed -i "s|image: 20.77.26.79:5000/docker-hosted/archiveapp:.*|image: 20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM|g" deplyment.yaml            
       - add_ssh_keys:
           fingerprints:
             - "SHA256:U+q7kpwGpUpkkAPvlCVnVLuv2snxUz3xuevnG4Sz9G8"
-
       - run:
           name: "Configure Git for Bitbucket Push"
           command: |
@@ -54,7 +41,6 @@ jobs:
             git commit -m "CircleCI: Update archiveapp image build num $CIRCLE_BUILD_NUM" 
             git push -u origin aws
       
-
 workflows:
   archiveapp-workflow: 
     jobs:
