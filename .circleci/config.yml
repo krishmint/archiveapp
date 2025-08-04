@@ -23,9 +23,7 @@ jobs:
       - run:
           name: "Update Kubernetes Manifest with New Image Tag"
           command: |
-            git fetch origin
-            git branch
-            git checkout aws 
+            git checkout -b aws
             rm -rf .circleci
             cd  dataarchaive/k8s/           
             sed -i "s|image: 20.77.26.79:5000/docker-hosted/archiveapp:.*|image: 20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM|g" deplyment.yaml            
