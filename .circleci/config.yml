@@ -1,21 +1,16 @@
-# Use the latest 2.1 version of CircleCI pipeline process engine.
+
 version: 2.1
 
-# Define a job to be invoked later in a workflow.
 jobs:
 
   Build:
-    
     machine:
       image: ubuntu-2204:2024.11.1
 
-    # Add steps to the job
     steps:
-      # Checkout the code as the first step( automatic checkout ).
+
       - checkout
 
-      - setup_remote_docker: # (only for docker bguild env not machine )This step configures a remote Docker environment, enabling Docker commands within the job.
-          docker_layer_caching: true
       - run:
           name: "Configure Insecure Registry"
           command: |
@@ -58,15 +53,10 @@ jobs:
             git add .
             git commit -m "CircleCI: Update archiveapp image build num $CIRCLE_BUILD_NUM" 
             git push -u origin aws
-
       
 
-        
-      
-# Orchestrate jobs using workflows
 workflows:
   archiveapp-workflow: 
-    # Inside the workflow, you define the jobs you want to run.
     jobs:
       - Build :
           filters:
