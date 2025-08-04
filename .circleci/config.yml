@@ -47,10 +47,10 @@ jobs:
             ls
             mkdir temporary
             # It matches the entire image line and replaces the tag after the colon
-            # sed -i "s|image: 20.77.26.79:5000/docker-hosted/archiveapp:.*|image: 20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM|g" deployment.yaml
+            sed -i "s|image: 20.77.26.79:5000/docker-hosted/archiveapp:.*|image: 20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM|g" deplyment.yaml
             # Optional: Verify the change
             echo "Updated deployment.yaml content:"
-            cat k8s-manifests/deployment.yaml
+            cat deployment.yaml
              
       - add_ssh_keys:
           fingerprints:
