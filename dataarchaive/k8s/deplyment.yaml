@@ -8,20 +8,30 @@ spec:
   replicas: 2  
   selector:
     matchLabels:
-      app: archive
+      app: archive-app
   template:
     metadata:
       labels:
-        app: archive
+        app: archive-app
     spec:
       containers:
-      - name: archive
-        image: krishmint/archive:v6
-        ports:
-        - containerPort: 8080
-        env:
-        - name: ASPNETCORE_ENVIRONMENT
-          value: "Development" 
+        - name: archive-container
+          image: 20.77.26.79:5000/docker-hosted/archiveapp:latest
+
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 5000
+              protocol: TCP
+
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Development" 
+
+      imagePullSecrets: # Reference the secret for your private registry
+        - name: my-nexus-registry-secret 
 
 ---
 apiVersion: v1
