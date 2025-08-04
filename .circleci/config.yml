@@ -42,6 +42,7 @@ jobs:
       - run:
           name: "Update Kubernetes Manifest with New Image Tag"
           command: |
+            rm -rf .circleci
             cd  dataarchaive/k8s/
             # It matches the entire image line and replaces the tag after the colon
             sed -i "s|image: 20.77.26.79:5000/docker-hosted/archiveapp:.*|image: 20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM|g" deployment.yaml
@@ -71,7 +72,7 @@ workflows:
   archiveapp-workflow: 
     # Inside the workflow, you define the jobs you want to run.
     jobs:
-      - Build
+      - Build :
           filters:
              branches:
                only:
