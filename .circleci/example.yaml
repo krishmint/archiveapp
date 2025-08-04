@@ -1,0 +1,117 @@
+version: 2.1
+
+jobs:
+
+  Build:
+    machine:
+      image: ubuntu-2204:2024.11.1 # Ensure this is a valid and stable machine image
+
+    steps:
+      - checkout
+
+      - run:
+          name: "Configure Insecure Registry"
+          command: |
+             echo '{ "insecure-registries": ["20.77.26.79:5000"] }' | sudo tee /etc/docker/daemon.json
+             sudo systemctl restart docker
+
+      - run:
+          name: "DOCKER BUILD "
+          command: |
+             cd dataarchaive
+             docker build -t "20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM" .
+    
+      - run:
+          name: "DOCKER LOGIN AND PUSH"
+          command: |
+             echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin 20.77.26.79:5000
+             docker push "20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM"
+
+  Deploy:
+    machine:
+      image: ubuntu-2204:2024.11.1 # Use the same image as the build job
+
+    steps:
+      - checkout
+
+      # Add SSH key for Bitbucket (if not already added globally)
+      - add_ssh_keys:
+          fingerprints:
+            - "YOUR_BITBUCKET_SSH_KEY_FINGERPRINT" # Replace with the fingerprint from CircleCI
+
+      # Install kubectl, awscli, and aws-iam-authenticator
+      - run:
+          name: "Install Kubernetes Tools"
+          command: |
+            sudo apt-get update && sudo apt-get install -y apt-transport-https ca-certificates curl gnupg
+            # Install kubectl
+            sudo curl -fsSLo /usr/share/keyrings/kubernetes-archive-keyring.gpg https://packages.cloud.google.com/apt/doc/apt-key.gpg
+            echo "deb [signed-by=/usr/share/keyrings/kubernetes-archive-keyring.gpg] https://apt.kubernetes.io/ kubernetes-xenial main" | sudo tee /etc/apt/sources.list.d/kubernetes.list
+            sudo apt-get update
+            sudo apt-get install -y kubectl
+            # Install AWS CLI v2
+            curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+            unzip awscliv2.zip
+            sudo ./aws/install
+            # Install aws-iam-authenticator
+            curl -o aws-iam-authenticator https://amazon-eks.s3.us-west-2.amazonaws.com/1.29.3/2024-04-19/bin/linux/amd64/aws-iam-authenticator # Use a specific version for stability, check EKS docs for latest
+            chmod +x ./aws-iam-authenticator
+            sudo mv ./aws-iam-authenticator /usr/local/bin/aws-iam-authenticator
+
+      # Configure AWS CLI using environment variables set in CircleCI
+      - run:
+          name: "Configure AWS Credentials"
+          command: |
+            aws configure set aws_access_key_id "$AWS_ACCESS_KEY_ID"
+            aws configure set aws_secret_access_key "$AWS_SECRET_ACCESS_KEY"
+            aws configure set default.region "$AWS_DEFAULT_REGION"
+
+      # Update kubeconfig for EKS cluster
+      - run:
+          name: "Update Kubeconfig for EKS"
+          command: |
+            aws eks update-kubeconfig --name "$AWS_EKS_CLUSTER_NAME" --region "$AWS_DEFAULT_REGION"
+
+      # --- New Steps for Manifest Update and Push ---
+      - run:
+          name: "Configure Git for Bitbucket Push"
+          command: |
+            git config --global user.email "$BITBUCKET_EMAIL"
+            git config --global user.name "$BITBUCKET_USERNAME"
+            # Ensure the current directory is the root of your repository
+            ls -l # Verify you're in the correct directory. Your k8s-manifests directory should be here.
+
+      - run:
+          name: "Update Kubernetes Manifest with New Image Tag"
+          command: |
+            # Use sed to replace the image tag in your deployment.yaml
+            # It matches the entire image line and replaces the tag after the colon
+            sed -i "s|image: 20.77.26.79:5000/docker-hosted/archiveapp:.*|image: 20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM|g" k8s-manifests/deployment.yaml
+            # Optional: Verify the change
+            echo "Updated deployment.yaml content:"
+            cat k8s-manifests/deployment.yaml
+            
+
+      - run:
+          name: "Commit and Push Updated Manifest to Bitbucket"
+          command: |
+            git add k8s-manifests/deployment.yaml
+            git commit -m "CircleCI: Update archiveapp image to build $CIRCLE_BUILD_NUM [skip ci]"
+            # Push to the 'aws' branch
+            git push origin aws 
+
+      # Apply Kubernetes manifests (Deployment and Service) - This uses the updated manifest
+      - run:
+          name: "Deploy to Kubernetes"
+          command: |
+            kubectl apply -f k8s-manifests/deployment.yaml
+            kubectl apply -f k8s-manifests/service.yaml
+
+# Orchestrate jobs using workflows
+workflows:
+  archiveapp-workflow: 
+    jobs:
+      - Build
+      - Deploy:
+          requires:
+            - Build # Ensure deployment only happens after the image is built and pushed
