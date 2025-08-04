@@ -36,6 +36,9 @@ jobs:
           command: |
              echo "$DOCKER_PASSWORD" | docker login 20.77.26.79:5000 -u "$DOCKER_USERNAME" --password-stdin
              docker push "20.77.26.79:5000/docker-hosted/archiveapp:$CIRCLE_BUILD_NUM"
+             pwd
+
+        
       
 # Orchestrate jobs using workflows
 workflows:
