@@ -1,0 +1,5 @@
+kubectl create secret docker-registry nexus-registry-secret \
+  --docker-server=20.77.26.79:5000 \
+  --docker-username=<your-nexus-username> \
+  --docker-password=<your-nexus-password> \
+  --docker-email=<your-email>
